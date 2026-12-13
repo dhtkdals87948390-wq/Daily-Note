@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Daily Note</title>
+<style>
+:root{
+  --bg:#FFFFFF; --ink:#1C1C1E; --sub:#8E8E93; --line:#E5E5EA; --fill:#F2F2F7;
+  --accent:#E0A100;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  -webkit-font-smoothing:antialiased}
+.app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 20px 60px}
+header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.eyebrow{font-size:13px;font-weight:500;color:var(--sub);margin-bottom:2px}
+h1{margin:0;font-weight:700;font-size:32px;letter-spacing:-.02em}
+.ring{position:relative;width:44px;height:44px}
+.ring svg{transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.ring circle{transition:stroke-dashoffset .4s ease}
+
+.week{display:flex;justify-content:space-between;margin:0 -2px 8px;padding-bottom:14px;border-bottom:.5px solid var(--line)}
+.dayb{flex:1;border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;
+  color:var(--sub);font:inherit;cursor:pointer}
+.dayb .w{font-size:11px;font-weight:500}
+.dayb .n{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:17px;font-weight:500;color:var(--ink);transition:background .2s}
+.dayb .dot{width:4px;height:4px;border-radius:50%;background:transparent}
+.dayb .dot.part{background:#D1D1D6}.dayb .dot.full{background:var(--accent)}
+.dayb.sel .n{background:var(--ink);color:#fff;font-weight:600}
+
+.card{padding:14px 0 4px;border-bottom:.5px solid var(--line)}
+.card:last-of-type{border-bottom:0}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em}
+.link{border:0;background:none;color:var(--accent);font:inherit;font-size:16px;padding:4px 0;cursor:pointer}
+.hint{font-size:13px;color:#C7C7CC}
+
+ul{list-style:none;margin:0;padding:0}
+.item{display:flex;align-items:center;gap:12px;padding:11px 0}
+.chk{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid #C7C7CC;background:#fff;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all .2s ease}
+.chk svg{width:12px;height:12px;opacity:0;transform:scale(.5);transition:all .2s ease}
+.item.on .chk{background:var(--accent);border-color:var(--accent)}
+.item.on .chk svg{opacity:1;transform:scale(1)}
+.txt{flex:1;min-width:0}
+.name{font-size:17px;transition:color .2s}
+.note{font-size:13px;color:var(--sub);margin-top:1px}
+.item.on .name{color:var(--sub)}
+.item[data-id]{cursor:pointer}
+
+.edit-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:.5px solid var(--line)}
+.del{flex:none;width:22px;height:22px;border-radius:50%;border:0;background:#FF3B30;color:#fff;
+  font-size:16px;line-height:22px;padding:0;cursor:pointer}
+.edit-row input{width:100%;border:0;outline:0;font:inherit;font-size:17px;color:var(--ink);background:transparent;padding:2px 0}
+.edit-row input.n2{font-size:13px;color:var(--sub)}
+.add{display:flex;align-items:center;gap:12px;border:0;background:none;font:inherit;font-size:17px;color:var(--accent);padding:12px 0;cursor:pointer}
+.add span{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:17px}
+.add.light{color:var(--sub)}
+.add.light span{background:var(--fill);color:var(--sub)}
+.todo .ttext{flex:1;min-width:0;border:0;outline:0;font:inherit;font-size:17px;color:var(--ink);background:transparent;padding:0}
+.todo.on .ttext{color:var(--sub)}
+
+textarea{width:100%;min-height:240px;border:0;outline:0;resize:none;font:inherit;font-size:17px;line-height:1.55;
+  color:var(--ink);background:transparent;padding:8px 0 12px}
+textarea::placeholder,input::placeholder{color:#C7C7CC}
+
+.past{display:none;text-align:center;font-size:13px;color:var(--sub);margin:4px 0 4px}
+.past.show{display:block}
+.past button{border:0;background:var(--fill);color:var(--ink);font:inherit;font-size:13px;font-weight:500;
+  padding:5px 12px;border-radius:999px;margin-left:8px;cursor:pointer}
+.foot{margin-top:28px;text-align:center;font-size:12px;color:#C7C7CC}
+.foot button{border:0;background:none;font:inherit;font-size:12px;color:var(--sub);cursor:pointer;padding:0;margin-left:6px;text-decoration:underline}
+
+.setup{max-width:420px;margin:12vh auto 0;padding:0 24px}
+.setup h1{margin-bottom:10px}
+.setup p{color:var(--sub);font-size:15px;line-height:1.55;margin:0 0 22px}
+.setup input{width:100%;font:inherit;font-size:16px;padding:13px 14px;border:0;border-radius:12px;background:var(--fill);outline:0;color:var(--ink)}
+.setup button{width:100%;margin-top:12px;font:inherit;font-size:16px;font-weight:600;padding:13px;border:0;border-radius:12px;background:var(--ink);color:#fff;cursor:pointer}
+.setup .err{color:#FF3B30;font-size:13px;margin-top:10px;min-height:18px}
+</style></head>
+<body>
+<div class="setup" id="setup" hidden>
+  <h1>Daily Note</h1>
+  <p>GitHub 토큰을 넣으면 폰과 같은 기록을 여기서도 보고 쓸 수 있어요. 토큰은 이 브라우저에만 저장돼요.</p>
+  <input id="tokenInput" type="password" placeholder="ghp_로 시작하는 토큰" autocomplete="off">
+  <button id="connectBtn">연결</button>
+  <div class="err" id="setupErr"></div>
+</div>
+
+<div class="app" id="app" hidden>
+  <header>
+    <div><div class="eyebrow" id="eyebrow"></div><h1 id="title"></h1></div>
+    <div class="ring">
+      <svg width="44" height="44"><circle cx="22" cy="22" r="19" fill="none" stroke="#E5E5EA" stroke-width="3"/>
+      <circle id="arc" cx="22" cy="22" r="19" fill="none" stroke="#E0A100" stroke-width="3" stroke-linecap="round"
+        stroke-dasharray="119.4" stroke-dashoffset="119.4"/></svg>
+      <div class="num" id="num"></div>
+    </div>
+  </header>
+  <div class="week" id="week"></div>
+  <div class="past" id="past">지난 날을 보고 있어요<button id="goToday">오늘로</button></div>
+
+  <section class="card">
+    <div class="card-head"><h2>루틴</h2><button class="link" id="editBtn">편집</button></div>
+    <ul id="list"></ul>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>할 일</h2><span class="hint">매일 새로 시작해요</span></div>
+    <ul id="todos"></ul>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2 id="memoTitle">메모</h2></div>
+    <textarea id="memo" placeholder="메모"></textarea>
+  </section>
+  <div class="foot" id="foot"></div>
+</div>
+<script>
+var DAY_START_HOUR = 4;
+var D = null, TODAY = "", sel = "", editing = false;
+var WDK = ["일","월","화","수","목","금","토"];
+var CHECK = '<svg viewBox="0 0 14 14"><path d="M3 7.4l2.6 2.6L11 4.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function pad(n){return (n<10?"0":"")+n}
+function parse(k){var p=k.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
+function key(dt){return dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate())}
+function shift(k,n){var d=parse(k);d.setDate(d.getDate()+n);return key(d)}
+function todayKey(){return key(new Date(Date.now()-DAY_START_HOUR*3600000))}
+function day(k){if(!D.days[k])D.days[k]={checks:[],memo:"",todos:[]};var d=D.days[k];if(!d.todos)d.todos=[];if(!d.checks)d.checks=[];if(d.memo==null)d.memo="";return d}
+function ratio(k){var d=D.days[k];if(!d||!D.routines.length)return 0;
+  var c=D.routines.filter(function(r){return (d.checks||[]).indexOf(r.id)>=0}).length;return c/D.routines.length}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function tid(){return "t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+
+// 변경 저장: 바뀐 날짜/루틴에 시각 도장을 찍고 플랫폼으로 넘김
+var saveTimer=null;
+function save(routinesChanged){
+  if(routinesChanged)D.ru=Date.now();else day(sel).u=Date.now();
+  clearTimeout(saveTimer);saveTimer=setTimeout(flush,300);
+}
+function flush(){
+  clearTimeout(saveTimer);saveTimer=null;
+  Object.keys(D.days).forEach(function(k){var d=D.days[k];if(d.todos)d.todos=d.todos.filter(function(t){return (t.t||"").trim()})});
+  if(window.PERSIST)window.PERSIST(D);
+}
+function hasPending(){return saveTimer!==null}
+
+function renderHeader(){
+  var d=parse(sel);
+  document.getElementById("eyebrow").textContent=(sel===TODAY?"오늘 · ":"")+WDK[d.getDay()]+"요일";
+  document.getElementById("title").textContent=(d.getMonth()+1)+"월 "+d.getDate()+"일";
+  var dd=day(sel), total=D.routines.length;
+  var done=D.routines.filter(function(r){return dd.checks.indexOf(r.id)>=0}).length;
+  document.getElementById("num").textContent=done+"/"+total;
+  document.getElementById("arc").style.strokeDashoffset=119.4*(1-(total?done/total:0));
+  document.getElementById("past").className="past"+(sel===TODAY?"":" show");
+  document.getElementById("memoTitle").textContent=sel===TODAY?"메모":"그날의 메모";
+}
+function renderWeek(){
+  var h="";
+  for(var i=6;i>=0;i--){
+    var k=shift(TODAY,-i), d=parse(k), r=ratio(k);
+    h+='<button class="dayb'+(k===sel?" sel":"")+'" data-k="'+k+'"><span class="w">'+WDK[d.getDay()]+'</span>'+
+       '<span class="n">'+d.getDate()+'</span><span class="dot'+(r>=1?" full":r>0?" part":"")+'"></span></button>';
+  }
+  var el=document.getElementById("week");el.innerHTML=h;
+  Array.prototype.forEach.call(el.children,function(b){b.onclick=function(){sel=b.getAttribute("data-k");editing=false;renderAll()}});
+}
+function renderList(){
+  var el=document.getElementById("list"), dd=day(sel), h="";
+  document.getElementById("editBtn").textContent=editing?"완료":"편집";
+  if(!editing){
+    D.routines.forEach(function(r){
+      var on=dd.checks.indexOf(r.id)>=0;
+      h+='<li class="item'+(on?" on":"")+'" data-id="'+esc(r.id)+'"><div class="chk">'+CHECK+'</div><div class="txt">'+
+         '<div class="name">'+esc(r.name)+'</div>'+(r.note?'<div class="note">'+esc(r.note)+'</div>':"")+'</div></li>';
+    });
+    if(!D.routines.length)h='<li class="item"><div class="note">편집을 눌러 루틴을 추가해 보세요</div></li>';
+    el.innerHTML=h;
+    Array.prototype.forEach.call(el.querySelectorAll(".item[data-id]"),function(li){
+      li.onclick=function(){
+        var id=li.getAttribute("data-id"), i=dd.checks.indexOf(id);
+        if(i>=0)dd.checks.splice(i,1);else dd.checks.push(id);
+        li.classList.toggle("on");save();renderHeader();renderWeek();
+      };
+    });
+  }else{
+    D.routines.forEach(function(r,idx){
+      h+='<li class="edit-row"><button class="del" data-i="'+idx+'">−</button><div class="txt">'+
+         '<input class="n1" data-i="'+idx+'" value="'+esc(r.name)+'" placeholder="루틴 이름">'+
+         '<input class="n2" data-i="'+idx+'" value="'+esc(r.note||"")+'" placeholder="메모 (선택)"></div></li>';
+    });
+    h+='<li><button class="add" id="add"><span>+</span>루틴 추가</button></li>';
+    el.innerHTML=h;
+    Array.prototype.forEach.call(el.querySelectorAll("input"),function(inp){
+      inp.oninput=function(){var r=D.routines[+inp.getAttribute("data-i")];
+        if(inp.classList.contains("n1"))r.name=inp.value;else r.note=inp.value;save(true)};
+    });
+    Array.prototype.forEach.call(el.querySelectorAll(".del"),function(b){
+      b.onclick=function(){D.routines.splice(+b.getAttribute("data-i"),1);renderList();renderHeader();save(true)};
+    });
+    document.getElementById("add").onclick=function(){
+      D.routines.push({id:"r"+Date.now(),name:"",note:""});renderList();
+      var ins=el.querySelectorAll("input.n1");ins[ins.length-1].focus();save(true);
+    };
+  }
+}
+
+// 할 일: 엔터 → 등록하고 바로 다음 줄 / 빈 줄에서 엔터 → 끝내기
+function renderTodos(){
+  var el=document.getElementById("todos"), dd=day(sel);
+  dd.todos.forEach(function(t){if(!t.id)t.id=tid()});
+  el.innerHTML='<li id="addRow"><button class="add light" id="addTodo"><span>+</span>할 일 추가</button></li>';
+  var addRow=document.getElementById("addRow");
+  dd.todos.forEach(function(t){el.insertBefore(todoRow(t),addRow)});
+  document.getElementById("addTodo").onclick=function(){
+    var t={id:tid(),t:"",done:false};dd.todos.push(t);
+    var li=todoRow(t);el.insertBefore(li,addRow);li.querySelector(".ttext").focus();
+  };
+}
+function todoRow(t){
+  var dd=day(sel);
+  var li=document.createElement("li");li.className="item todo"+(t.done?" on":"");
+  li.innerHTML='<div class="chk">'+CHECK+'</div><input class="ttext" placeholder="할 일" enterkeyhint="next" autocomplete="off">';
+  var inp=li.querySelector(".ttext");inp.value=t.t||"";
+  li.querySelector(".chk").onmousedown=function(e){e.preventDefault()};
+  li.querySelector(".chk").onclick=function(){t.done=!t.done;li.classList.toggle("on");save()};
+  inp.oninput=function(){t.t=inp.value;save()};
+  inp.onkeydown=function(e){
+    if(e.key==="Enter"||e.keyCode===13){
+      if(e.isComposing)return;
+      e.preventDefault();
+      t.t=inp.value;
+      if(!t.t.trim()){inp.blur();return}
+      var n={id:tid(),t:"",done:false};
+      dd.todos.splice(dd.todos.indexOf(t)+1,0,n);
+      var nli=todoRow(n);li.parentNode.insertBefore(nli,li.nextSibling);
+      nli.querySelector(".ttext").focus();
+      save();
+    }else if(e.key==="Backspace"&&!inp.value){
+      e.preventDefault();
+      var prev=li.previousElementSibling;
+      removeTodo(t,li);
+      if(prev&&prev.querySelector(".ttext"))prev.querySelector(".ttext").focus();
+    }
+  };
+  inp.onblur=function(){t.t=inp.value;if(!t.t.trim())removeTodo(t,li);else save()};
+  return li;
+}
+function removeTodo(t,li){
+  var dd=day(sel),i=dd.todos.indexOf(t);if(i>=0)dd.todos.splice(i,1);
+  if(li.parentNode)li.parentNode.removeChild(li);save();
+}
+
+function renderMemo(){
+  var m=document.getElementById("memo");m.value=day(sel).memo||"";grow(m);
+  m.placeholder=sel===TODAY?"메모":"이 날은 메모가 없어요";
+}
+function grow(t){t.style.height="auto";t.style.height=Math.max(240,t.scrollHeight)+"px"}
+function renderAll(){renderHeader();renderWeek();renderList();renderTodos();renderMemo()}
+function isEditing(){var a=document.activeElement;return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")}
+
+document.getElementById("memo").oninput=function(){day(sel).memo=this.value;grow(this);save()};
+document.getElementById("editBtn").onclick=function(){
+  if(editing)D.routines=D.routines.filter(function(r){return r.name.trim()});
+  editing=!editing;renderList();renderHeader();save(true);
+};
+document.getElementById("goToday").onclick=function(){sel=TODAY;renderAll()};
+document.addEventListener("visibilitychange",function(){if(hasPending())flush()});
+
+// 플랫폼이 데이터를 준비하면 호출
+function BOOT(data){
+  D=data||{routines:[],days:{}};if(!D.days)D.days={};if(!D.routines)D.routines=[];
+  var t=todayKey();if(TODAY!==t){TODAY=t;sel=t}
+  document.getElementById("setup").hidden=true;document.getElementById("app").hidden=false;
+  renderAll();
+}
+// 다른 기기의 변경을 받아 왔을 때 (입력 중이면 화면은 그대로)
+function REFRESH(data){
+  if(isEditing()||editing||hasPending())return false;
+  D=data;var t=todayKey();if(t!==TODAY){TODAY=t;sel=t}renderAll();return true;
+}
+</script>
+<script>
+(function(){
+  var FILE="daily-note.json", LS_T="dn_token", LS_G="dn_gist", LS_D="dn_cache";
+  var DEFAULT={routines:[{id:"r1",name:"영양제",note:""},{id:"r2",name:"영어",note:"헤이링 · 영단어"},
+    {id:"r3",name:"연구 외 공부",note:""},{id:"r4",name:"일본어",note:"듀오링고"}],days:{}};
+  function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+  var token=ls(LS_T), gid=ls(LS_G), timer=null, inflight=null, again=false, lastSync=null, state="";
+
+  function merge(a,b){
+    a=a||{routines:[],days:{}};b=b||{routines:[],days:{}};
+    var ra=a.ru||0,rb=b.ru||0,out={routines:rb>ra?b.routines:a.routines,ru:Math.max(ra,rb),days:{}};
+    if(!ra&&!rb&&!(a.routines||[]).length)out.routines=b.routines||[];
+    var da=a.days||{},db=b.days||{},keys={};
+    Object.keys(da).concat(Object.keys(db)).forEach(function(k){keys[k]=1});
+    Object.keys(keys).forEach(function(k){var x=da[k],y=db[k];out.days[k]=!x?y:!y?x:((y.u||0)>(x.u||0)?y:x)});
+    return out;
+  }
+  function gh(method,url,body){
+    return fetch("https://api.github.com"+url,{method:method,cache:"no-store",
+      headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","Content-Type":"application/json"},
+      body:body?JSON.stringify(body):undefined
+    }).then(function(r){return r.json().then(function(j){
+      if(!r.ok){var e=new Error(j.message||("HTTP "+r.status));e.status=r.status;throw e}return j})});
+  }
+  function findGist(seed){
+    if(gid)return Promise.resolve(gid);
+    return gh("GET","/gists?per_page=100").then(function(list){
+      var g=list.filter(function(x){return x.files&&x.files[FILE]})[0];
+      if(g)return g;
+      var files={};files[FILE]={content:JSON.stringify(seed)};
+      return gh("POST","/gists",{description:"Daily Note data",public:false,files:files});
+    }).then(function(g){gid=g.id;ls(LS_G,gid);return gid});
+  }
+  function pull(){
+    return gh("GET","/gists/"+gid).then(function(g){
+      var f=g.files&&g.files[FILE];if(!f)return null;
+      if(f.truncated)return fetch(f.raw_url,{cache:"no-store"}).then(function(r){return r.json()});
+      return JSON.parse(f.content);
+    }).catch(function(e){if(e.status===404){gid=null;ls(LS_G,null)}throw e});
+  }
+  function pushData(d){var files={};files[FILE]={content:JSON.stringify(d)};return gh("PATCH","/gists/"+gid,{files:files})}
+
+  function hm(d){return pad(d.getHours())+":"+pad(d.getMinutes())}
+  function setState(s){state=s;renderFoot()}
+  function renderFoot(){
+    var f=document.getElementById("foot");if(!f)return;
+    var msg=state==="saving"?"저장 중…":state==="error"?"연결이 안 돼서 이 브라우저에 임시 저장했어요":
+      (lastSync?"동기화됨 · "+hm(lastSync):"");
+    f.innerHTML="";var sp=document.createElement("span");sp.textContent=msg;f.appendChild(sp);
+    var b=document.createElement("button");b.textContent="연결 해제";
+    b.onclick=function(){if(!confirmOut())return;ls(LS_T,null);ls(LS_G,null);ls(LS_D,null);location.reload()};
+    f.appendChild(b);
+  }
+  var outArmed=false;
+  function confirmOut(){
+    if(outArmed)return true;
+    outArmed=true;var b=document.querySelector("#foot button");if(b)b.textContent="한 번 더 누르면 해제돼요";
+    setTimeout(function(){outArmed=false;renderFoot()},3000);return false;
+  }
+
+  function doPush(){
+    if(inflight){again=true;return inflight}
+    setState("saving");
+    inflight=pull().then(function(remote){
+      var merged=merge(D,remote);
+      return pushData(merged).then(function(){
+        ls(LS_D,JSON.stringify(merged));lastSync=new Date();setState("ok");
+        if(JSON.stringify(merged)!==JSON.stringify(D))REFRESH(merged);
+      });
+    }).catch(function(){setState("error")}).then(function(){
+      inflight=null;if(again){again=false;return doPush()}
+    });
+    return inflight;
+  }
+  window.PERSIST=function(d){
+    ls(LS_D,JSON.stringify(d));
+    clearTimeout(timer);timer=setTimeout(doPush,1000);
+  };
+  function refreshFromRemote(){
+    if(!token||!gid||inflight||hasPending()||document.hidden)return;
+    pull().then(function(remote){
+      var merged=merge(D,remote);lastSync=new Date();
+      if(JSON.stringify(merged)!==JSON.stringify(D)){ls(LS_D,JSON.stringify(merged));REFRESH(merged)}
+      setState("ok");
+    }).catch(function(){setState("error")});
+  }
+
+  function cached(){try{return JSON.parse(ls(LS_D))}catch(e){return null}}
+  function start(){
+    var local=cached();
+    BOOT(local||DEFAULT);renderFoot();
+    setState("saving");
+    findGist(local||DEFAULT).then(pull).then(function(remote){
+      var merged=merge(local||{routines:[],days:{}},remote);
+      ls(LS_D,JSON.stringify(merged));lastSync=new Date();
+      REFRESH(merged);setState("ok");
+    }).catch(function(e){
+      if(e.status===401){ls(LS_T,null);location.reload();return}
+      setState("error");
+    });
+    window.addEventListener("focus",refreshFromRemote);
+    document.addEventListener("visibilitychange",function(){if(!document.hidden)refreshFromRemote()});
+    setInterval(refreshFromRemote,60000);
+  }
+
+  document.getElementById("connectBtn").onclick=function(){
+    var t=document.getElementById("tokenInput").value.trim(), err=document.getElementById("setupErr");
+    if(!t){err.textContent="토큰을 입력해 주세요";return}
+    token=t;err.textContent="확인 중…";
+    gh("GET","/gists?per_page=1").then(function(){ls(LS_T,t);err.textContent="";start()})
+      .catch(function(e){token=null;err.textContent=e.status===401?"토큰이 맞지 않아요":"연결이 안 돼요: "+e.message});
+  };
+  document.getElementById("tokenInput").onkeydown=function(e){if(e.key==="Enter")document.getElementById("connectBtn").click()};
+
+  if(token)start();else document.getElementById("setup").hidden=false;
+})();
+</script>
+
+</body></html>
